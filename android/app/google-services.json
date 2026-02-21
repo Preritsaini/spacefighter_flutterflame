@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "670608797179",
+    "project_id": "spacefighter-d5a34",
+    "storage_bucket": "spacefighter-d5a34.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:670608797179:android:3395b1f024675f239cef5e",
+        "android_client_info": {
+          "package_name": "com.example.endless_runner"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCCLVfX7vZy4z7O2BSrinZ9EVv0QJarJiY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
