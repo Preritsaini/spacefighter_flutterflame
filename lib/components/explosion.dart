@@ -1,11 +1,9 @@
 import 'package:flame/components.dart';
 import 'package:flutter/material.dart';
 import 'dart:math';
+import '../game/plane_shooter_game.dart';
 
-// Simple particle explosion effect
-class Explosion extends PositionComponent {
-  final List<_Particle> particles = [];
-  final Random random = Random();
+class Explosion extends SpriteComponent with HasGameRef<PlaneShooterGame> {
   double lifeTimer = 0;
   final double maxLife = 0.5; // Half second duration
 
@@ -13,20 +11,9 @@ class Explosion extends PositionComponent {
 
   @override
   Future<void> onLoad() async {
+    sprite = await gameRef.loadSprite('explosion.png');
     size = Vector2(50, 50);
     anchor = Anchor.center;
-    
-    // Generate 15 random particles bursting outward
-    for (int i = 0; i < 15; i++) {
-      double angle = random.nextDouble() * pi * 2;
-      double speed = random.nextDouble() * 200 + 100; // 100 to 300 px/s
-      particles.add(_Particle(
-        offset: Offset(size.x/2, size.y/2),
-        velocity: Offset(cos(angle) * speed, sin(angle) * speed),
-        color: random.nextBool() ? Colors.orange : Colors.yellow,
-        radius: random.nextDouble() * 4 + 2,
-      ));
-    }
   }
 
   @override
@@ -39,34 +26,9 @@ class Explosion extends PositionComponent {
       return;
     }
 
-    // Move particles and fade them out
+    // Scale up and fade out
     double progress = lifeTimer / maxLife;
-    for (var p in particles) {
-      p.offset = Offset(p.offset.dx + p.velocity.dx * dt, p.offset.dy + p.velocity.dy * dt);
-      p.opacity = 1.0 - progress; // Fade to 0
-      p.radius = p.radius * 0.95; // Shrink slightly
-    }
+    size = Vector2(50 + (progress * 50), 50 + (progress * 50));
+    paint.color = paint.color.withValues(alpha: 1.0 - progress);
   }
-
-  @override
-  void render(Canvas canvas) {
-    for (var p in particles) {
-      if (p.opacity > 0) {
-        final paint = Paint()
-          ..color = p.color.withOpacity(p.opacity)
-          ..style = PaintingStyle.fill;
-        canvas.drawCircle(p.offset, p.radius, paint);
-      }
-    }
-  }
-}
-
-class _Particle {
-  Offset offset;
-  Offset velocity;
-  Color color;
-  double radius;
-  double opacity = 1.0;
-
-  _Particle({required this.offset, required this.velocity, required this.color, required this.radius});
 }

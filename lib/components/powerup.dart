@@ -1,26 +1,45 @@
 import 'package:flame/components.dart';
 import 'package:flame/collisions.dart';
+import 'package:flame_audio/flame_audio.dart';
 import 'package:flutter/material.dart';
 import '../game/plane_shooter_game.dart';
 import 'player.dart';
 
+import '../main.dart'; // Add this import
+
+enum PowerUpType { weapon, shield, magnet, nuke }
+
 class PowerUp extends PositionComponent with HasGameRef<PlaneShooterGame>, CollisionCallbacks {
   final double speed = 80.0;
-  final PowerUpPainter _painter = PowerUpPainter();
+  final PowerUpType type;
 
-  PowerUp({required Vector2 position}) : super(position: position);
+  PowerUp({required Vector2 position, required this.type}) : super(position: position, size: Vector2(32, 32), anchor: Anchor.center);
 
   @override
   Future<void> onLoad() async {
-    size = Vector2(30, 30);
-    anchor = Anchor.center;
-    
-    add(RectangleHitbox(size: size));
-  }
+    Color orbColor;
+    String symbol;
+    switch (type) {
+      case PowerUpType.weapon:
+        orbColor = Colors.orangeAccent;
+        symbol = 'W';
+        break;
+      case PowerUpType.shield:
+        orbColor = Colors.blueAccent;
+        symbol = 'S';
+        break;
+      case PowerUpType.magnet:
+        orbColor = Colors.purpleAccent;
+        symbol = 'M';
+        break;
+      case PowerUpType.nuke:
+        orbColor = Colors.redAccent;
+        symbol = 'N';
+        break;
+    }
 
-  @override
-  void render(Canvas canvas) {
-    _painter.paint(canvas, Size(size.x, size.y));
+    add(PowerUpVisual(color: orbColor, symbol: symbol)..size = size);
+    add(RectangleHitbox(size: size));
   }
 
   @override
@@ -38,32 +57,46 @@ class PowerUp extends PositionComponent with HasGameRef<PlaneShooterGame>, Colli
     super.onCollisionStart(intersectionPoints, other);
     
     if (other is Player) {
+      if (AppConfig.sfxEnabled) {
+        FlameAudio.play('powerup.wav', volume: 0.5);
+      }
       removeFromParent(); // Consume
-      other.upgradeWeapon();
+      other.applyPowerUp(type);
       gameRef.addScore(50); // Small point bonus for powerups
     }
   }
 }
 
-class PowerUpPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    // Glowing ring
-    final glowPaint = Paint()
-      ..color = Colors.greenAccent.withOpacity(0.6)
-      ..style = PaintingStyle.fill;
-    canvas.drawCircle(Offset(size.width/2, size.height/2), size.width/2, glowPaint);
+class PowerUpVisual extends PositionComponent {
+  final Color color;
+  final String symbol;
 
-    // Inner diamond core
-    final corePath = Path()
-      ..moveTo(size.width / 2, 5)
-      ..lineTo(size.width - 5, size.height / 2)
-      ..lineTo(size.width / 2, size.height - 5)
-      ..lineTo(5, size.height / 2)
-      ..close();
-    canvas.drawPath(corePath, Paint()..color = Colors.white);
+  PowerUpVisual({required this.color, required this.symbol});
+
+  @override
+  void render(Canvas canvas) {
+    super.render(canvas);
+    final radius = size.x / 2;
+    final center = Offset(radius, radius);
+    
+    canvas.drawCircle(center, radius, Paint()..color = color.withValues(alpha: 0.8));
+    canvas.drawCircle(center, radius, Paint()..color = Colors.white..style = PaintingStyle.stroke..strokeWidth = 2);
+    
+    final textPainter = TextPainter(
+      text: TextSpan(
+        text: symbol,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 20,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    );
+    textPainter.layout();
+    textPainter.paint(
+      canvas,
+      Offset(center.dx - textPainter.width / 2, center.dy - textPainter.height / 2),
+    );
   }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
